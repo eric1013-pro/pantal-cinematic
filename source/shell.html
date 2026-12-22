@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>판탈 시네마틱</title>
+<meta name="claude:search" content="판탈(PANTAL)의 60초 실시간 3D 시네마틱. 2133년 구름 위의 흰 제국 유니플란트가 버린 고철이 도시로 쏟아지고, 버려진 코어가 자석으로 바퀴를 끌어와 로봇으로 일어선다. 끝나면 그대로 3인칭으로 로봇을 조작해 자석으로 고철을 끌어당기고 던질 수 있다. 짙은 남색과 청록, 녹슨 금속 분위기의 Three.js 게임 오프닝.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04101a">
+<style>
+/*FONT*/
+:root{color-scheme:dark;--ink:#eef6fb;--cy:#8fdcff;--bg:#04101a;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:500 16px/1.5 'Pantal UI','Apple SD Gothic Neo','Pretendard','Noto Sans KR',sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.b{position:fixed;left:0;right:0;height:0;background:#000;transition:height .9s cubic-bezier(.3,0,.2,1);z-index:2;pointer-events:none}
+#bt{top:0}#bb{bottom:0}
+.bars .b{height:max(0px,calc((100vh - 100vw/2.39)/2));max-height:9vh}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+.top{position:fixed;z-index:6;top:calc(10px + var(--st));right:calc(12px + var(--sr));display:flex;gap:4px;opacity:0;pointer-events:none;transition:opacity .5s}
+.started .top{opacity:1;pointer-events:auto}
+.top button{min-height:44px;padding:0 14px;font-size:14px;text-shadow:0 1px 4px #000;opacity:.92}
+.top button::before{content:"";position:absolute;inset:7px 3px;z-index:-1;border-radius:16px;background:#04121c80}.top button{position:relative;z-index:0}
+.top button:hover{opacity:1}
+[data-mode=play] #skip,[data-mode=cine] #again{display:none}
+#cap,#sub,#hint{position:fixed;z-index:4;opacity:0;transition:opacity 1s;pointer-events:none;text-shadow:0 1px 14px #0008}
+#cap{left:calc(max(6vw,20px) + var(--sl));bottom:calc(max(13vh,64px) + var(--sb));font-size:clamp(17px,2vw,24px);line-height:1.4;color:#0b2a4d;text-shadow:0 0 18px #fff,0 0 4px #fff9}
+#cap b{display:block;font-weight:700;font-size:1.5em;line-height:1.2}
+#sub{left:0;right:0;top:37vh;text-align:center;font-weight:700;font-size:clamp(15px,1.7vw,21px);letter-spacing:.62em;text-indent:.62em;color:var(--cy)}
+#hint{left:50%;transform:translateX(-50%);bottom:calc(26px + var(--sb));width:min(92vw,560px);text-align:center;font-size:15px;line-height:1.55;text-wrap:balance}
+.on{opacity:1!important}
+#joy,#mag{position:fixed;z-index:5;opacity:0;pointer-events:none;transition:opacity .6s}
+#joy{left:calc(92px + var(--sl));top:auto;bottom:calc(40px + var(--sb));width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #bfe9ff55;background:radial-gradient(#0a2a3a55,#0a2a3a22)}
+#joy.act{border-color:#bfe9ffaa}
+#knob{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#d5f1ffcc;box-shadow:0 0 22px #4db8ff88}
+#mag{right:calc(26px + var(--sr));bottom:calc(46px + var(--sb));width:96px;height:96px;border-radius:50%;background:#0b3047cc;border:2px solid #7fd4ff;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--ink);touch-action:none}
+#mag svg{width:38px;height:38px;display:block;margin:2px auto 0}
+#mag:active{background:#1c86d8;box-shadow:0 0 40px #4db8ffaa}
+[data-mode=play] #mag{opacity:1;pointer-events:auto}
+@media (pointer:coarse){[data-mode=play] #joy{opacity:.85}[data-mode=play] #hint{bottom:calc(176px + var(--sb));width:min(84vw,340px)}}
+@media (pointer:coarse) and (min-aspect-ratio:1/1){[data-mode=play] #hint{bottom:calc(20px + var(--sb));width:min(46vw,380px)}}
+#veil{position:fixed;inset:0;z-index:8;background:#02080d;opacity:0;pointer-events:none;transition:opacity .3s}
+#gate{position:fixed;inset:0;z-index:10;display:grid;place-content:end center;justify-items:center;gap:14px;padding:0 24px calc(11vh + var(--sb));text-align:center;background:var(--bg);transition:background 1.1s,opacity .5s}
+.ready #gate{background:linear-gradient(#04203f00 45%,#04203fb0)}
+.started #gate{opacity:0;pointer-events:none;visibility:hidden;transition:background 1.1s,opacity .5s,visibility 0s .5s}
+#track{width:min(56vw,240px);height:3px;background:#ffffff22;overflow:hidden}
+#bar{height:100%;background:var(--cy);transform:scaleX(0);transform-origin:0 0;transition:transform .25s}
+#play{display:none;min-height:60px;padding:0 34px 0 28px;border-radius:30px;background:#fff;color:#0a3a78;font-weight:700;font-size:19px;align-items:center;gap:12px;box-shadow:0 10px 40px #04204066}
+#play::before{content:"";border:9px solid transparent;border-left:15px solid currentColor;border-right:0}
+.ready #play{display:flex}.ready #track,.ready #msg{display:none}
+#gate p{margin:0;font-size:15px;color:#eaf5ff;text-shadow:0 1px 10px #04203f}
+.ready #tip{display:block}#tip{display:none}
+.err #gate{opacity:1;visibility:visible;background:var(--bg)}.err #msg{display:block}.err #track,.err #play,.err #tip{display:none}
+@media (pointer:fine) and (max-width:760px){[data-mode=play] #hint{bottom:calc(160px + var(--sb))}}
+</style>
+</head>
+<body data-mode="cine">
+<canvas id="gl" aria-label="판탈 60초 3D 시네마틱"></canvas>
+<div class="b" id="bt"></div><div class="b" id="bb"></div>
+<div id="cap">2133년<b>공중 제국 유니플란트</b></div>
+<p id="hint" role="status" style="margin:0"></p>
+<div id="joy" aria-hidden="true"><div id="knob"></div></div>
+<button id="mag" aria-label="자석, 누르고 있으면 고철을 끌어당김"><span><svg viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="7"><path d="M8 5v14a11 11 0 0 0 22 0V5"/><path stroke="#4db8ff" d="M8 4v7M30 4v7"/></svg>자석</span></button>
+<div class="top"><button id="snd" aria-pressed="true">소리 켜짐</button><button id="skip">건너뛰기</button><button id="again">다시보기</button></div>
+<div id="veil"></div>
+<div id="gate"><div id="track"><div id="bar"></div></div><p id="msg">고철을 쌓는 중</p><button id="play">시네마틱 재생</button><p id="tip">60초, 소리와 함께. 끝나면 바로 조작할 수 있어요.</p></div>
+<script>/*LIB*/</script>
+<script>
+{
+/*APP*/
+}
+</script>
+</body>
+</html>
