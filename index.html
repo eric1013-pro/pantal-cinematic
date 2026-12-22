@@ -3917,7 +3917,7 @@ three/build/three.module.js:
 </script>
 <script>
 {
-const BUILD = "t19";
+const BUILD = "t20";
 // ════ 00-core.js ════
 // ───────────────────────── 기본 도구 ─────────────────────────
 const { THREE, RAPIER } = window.PANTAL_LIB;
@@ -5053,6 +5053,33 @@ function buildFore() {
   for (const [g, c, s0, s1, tilt, lift] of G6) { const im = instanced(g.build(), M.metal, c); for (let i = 0; i < c; i++) { let x, z; do { if (R() < .66) { x = R.r(-1.5, 3); z = R.r(.55, 3); } else { x = R.r(.85, 3.1); z = R.r(-.9, 1.4); } } while (bad(x, z, s1 > .13 ? 1.32 : 1)); const s = R.r(s0, s1) * (tilt === 1.45 && x > 2 && z < 1.8 ? .001 : 1); groundN(x, z, n); q.setFromUnitVectors(up, n).multiply(q2.setFromEuler(new E3(R.r(-tilt, tilt) * .5 + (tilt > 1.2 ? PI / 2 : 0), R() * TAU, R.r(-tilt, tilt) * .5, 'YXZ'))); im.setMatrixAt(i, m.compose(v3(x, groundH(x, z) + s * lift + .012, z), q, v3(s, s, s))); im.setColorAt(i, tintOf(R, .22)); im.geometry.attributes.aSeed.array[i] = R() * 9; } im.castShadow = im.receiveShadow = true; city.group.add(im); (city.fore = city.fore || []).push(im); }
 }
 
+// ── 자석에 끌려가는 나사 · 너트 · 쇳조각: 바닥에서 떨며 일어섰다가 줄지어 빨려 든다 ──
+const fil = { P: [], M: [] };
+function buildFilings() {
+  const R = rng(4707), st = [.92, .3, .3, 0], G3 = [];
+  { const g = new Geo(); g.cyl(.17, .17, 1.5, 7, { p: [0, 0, 0], c: 0xb4bec4, m: st }); g.cyl(.4, .4, .22, 6, { p: [0, .82, 0], c: 0xc6cfd4, m: st }); for (let i = 0; i < 4; i++) g.cyl(.22, .22, .07, 7, { p: [0, -.6 + i * .28, 0], c: 0x6d777d, m: st }); G3.push([g, 84, .034, .056]); }
+  { const g = new Geo(), P = []; for (let i = 0; i < 6; i++) P.push([Math.cos(i / 6 * TAU) * .62, Math.sin(i / 6 * TAU) * .62]); g.add(extrude(P, .36, [[0, 0, .3]], .04), { c: 0xa39a86, m: [.9, .36, .42, 0] }); G3.push([g, 66, .028, .05]); }
+  { const g = new Geo(); g.add(new THREE.BoxGeometry(.34, 1.9, .06, 1, 5, 1), { c: 0x9c5a30, m: [.6, .5, .5, 0], warp: p => { p.z += .34 * Math.sin(p.y * 2.1); p.x += .12 * p.y; }, flat: true }); G3.push([g, 92, .032, .062]); }
+  for (const [g, n, s0, s1] of G3) { const im = instanced(g.build(), M.metal, n), L = [];
+    for (let i = 0; i < n; i++) { let x, z, k = 0; do { if (R() < .6) { x = 1.45 + (R() + R() + R() - 1.5) * 1.15; z = .62 + (R() + R() + R() - 1.5) * 1.05; } else { const a = R() * TAU, d = R.r(.5, 2.3); x = 1.3 + Math.cos(a) * d; z = -.2 + Math.sin(a) * d; } } while (Math.hypot(x, z) < .86 && k++ < 30);
+      const d = Math.hypot(x - 1.25, z + .1), go = R() < .8 && d < 2.6; L.push({ x, z, y: groundH(x, z), s: R.r(s0, s1), yaw: R() * TAU, ph: R() * 9, at: go ? 46.98 + d * .42 + R() * .5 : 99, d: .34 + d * .13, o: v3(R.r(-1, 1), R.r(-1, 1), R.r(-1, 1)).normalize().multiplyScalar(R.r(.05, .15)), side: R.r(-.16, .16), spin: R.r(5, 14) * R.sgn() });
+      im.setColorAt(i, tintOf(R, .2)); im.geometry.attributes.aSeed.array[i] = R() * 9; }
+    im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); fil.M.push(im); /* 매 순간 움직이므로 고정 물체용 솎아내기에 넣지 않는다 */ fil.P.push(L); }
+}
+const _fa = v3(), _fb = v3(), _fu = v3(0, 1, 0), _fq = new Q4(), _fr = new Q4(), _fm = new M4(), _fs = v3(), _fe = new E3();
+function updateFilings(t) {
+  const on = t > 39.95 && t < 52.2; for (const m of fil.M) m.visible = on; if (!on) return; const mag = rob.P.mag, fell = t - 49.76; rob.body.updateMatrixWorld(true); const T = _fa.setFromMatrixPosition(rob.magTip.matrixWorld);
+  if (fell < 0 || !fil.last) fil.last = T.clone();
+  fil.M.forEach((im, j) => { fil.P[j].forEach((p, i) => { const u = clamp((t - p.at) / p.d), dx = T.x - p.x, dz = T.z - p.z, D = Math.hypot(dx, dz) + .01;
+    // 자기장을 따라 고개를 들고 바르르 떤다
+    const lift = clamp(mag * 1.5 / (D * D * .55 + .5)) * sstep(46.4, 46.95, t) * (t < 49.76 ? 1 : 0), tr = lift * (Math.sin(t * 61 + p.ph * 5) * .16 + Math.sin(t * 83 + p.ph) * .1), a = Math.atan2(dx, dz);
+    _fq.setFromEuler(_fe.set(PI / 2, p.yaw, 0, 'YXZ')); _fr.setFromEuler(_fe.set(lerp(PI / 2, .75, lift) + tr, a, 0, 'YXZ')); _fq.slerp(_fr, sstep(0, .35, lift));
+    _fb.set(p.x, p.y + p.s * (.25 + .55 * lift) + .006, p.z);
+    if (u > 0 && fell < 0) { const k = Math.pow(u, 2.1), h = Math.pow(u, 3.2), w = Math.sin(u * PI) * p.side; _fb.set(lerp(p.x, T.x + p.o.x, k) + dz / D * w, lerp(_fb.y, T.y + p.o.y, h) + Math.sin(u * PI) * .035, lerp(p.z, T.z + p.o.z, k) - dx / D * w); if (u < 1) { _fr.setFromAxisAngle(_fs.set(1, .3, .2).normalize(), p.spin * u); _fq.multiply(_fr); } else _fq.setFromUnitVectors(_fu, _fs.copy(p.o).normalize()); }
+    else if (u > 0) { const L = fil.last, vx = p.o.x * 17 + p.side * 3, vz = p.o.z * 17 + Math.abs(p.side) * 4, vy = 2.7 + p.o.y * 13, f = Math.max(0, fell), gx = L.x + p.o.x, gz = L.z + p.o.z, y = L.y + p.o.y + vy * f - 4.9 * f * f, tf = Math.min(f, (vy + Math.sqrt(vy * vy + 19.6 * Math.max(.05, L.y + p.o.y - p.y))) / 9.8); _fb.set(gx + vx * tf, 0, gz + vz * tf); _fb.y = Math.max(y, groundH(_fb.x, _fb.z) + p.s * .3); _fq.setFromEuler(_fe.set(PI / 2 + p.spin * (f - tf < .001 ? f : 0), p.yaw, 0, 'YXZ')); }
+    im.setMatrixAt(i, _fm.compose(_fb, _fq, _fs.setScalar(p.s))); }); im.instanceMatrix.needsUpdate = true; });
+}
+
 // ════ 50-robot.js ════
 // ───────────────────────── 주인공 T BO ─────────────────────────
 // 유니플란트가 버린 둥근 코어 + 고철 바퀴. 까만 유리 얼굴에 켜지는 두 눈, 토끼 귀, 말굽자석 팔.
@@ -6021,6 +6048,7 @@ function present(dt) {
   if (t > 46 && P.mag > .02) { rob.body.updateMatrixWorld(true); _b.setFromMatrixPosition(rob.magTip.matrixWorld); const from = _b.clone(); let to = t < 55 ? cine.wNow : null; if (!to) { if (play.on) { if (play.target) { const q = play.target.rb.translation(); to = v3(q.x, q.y, q.z); } else to = play.hold; } else if (t > 55) to = from.clone().add(_a.set(0, 7, -5)); else { const q = phys.wheel.rb.translation(); to = v3(q.x, q.y, q.z); } } magnetFX(P.mag, from, to, t); } else magnetFX(0);
   cityWave(t); updateCoreFX(t); updateFallFX(play.on ? 99 : t); updateUniplant(t); updateFleet(play.on ? 99 : t); updateLandmarks(t); beacons(t); syncPhysics(); updateFX(play.on ? dt : dt * timeScale(t)); if (updateTitle(t)) title3d = title;
   { const s = !(t > 16.1 && t < 30); if (phys.shS !== s) { phys.shS = s; for (const m of phys.meshes) m.castShadow = s; } } // 공중에서 쏟아지는 동안의 고철 그림자는 보이지 않는다
+  updateFilings(play.on ? 99 : t);
   { const s = t > 39 && t < 56; if (city.foreS !== s) { city.foreS = s; for (const m of city.fore) m.castShadow = s; } }
   { const s = t < 20; if (uni.sh !== s) { uni.sh = s; uni.group.traverse(o => { if (o.isMesh) { if (o.userData.cs === undefined) o.userData.cs = o.castShadow; o.castShadow = s && o.userData.cs; } }); } } // 멀어진 유니플란트는 그림자 계산에서 뺀다
   cullAll(t); $('cap').classList.toggle('on', !play.on && t > 4.1 && t < 6.7); 
@@ -6072,7 +6100,7 @@ async function boot() {
   const bar = $('bar'), say = k => { bar.style.transform = `scaleX(${k})`; return wait(16); };
   try {
     await say(.08); await RAPIER.init(); await say(.25); G.uNoise.value = makeNoiseTexture(); initPost(); if (/iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 1100)) post.maxPx = 1.35e6; resize();
-    G.uCloudTex.value = makeCloudAtlas(); makeMaterials(); M.titleM = mkMetal('metal'); M.titleM.userData.u.uRust.value = .74; await say(.4); defineParts(); buildUniplant(); buildFleet(); await say(.55); buildGround(); buildLandmarks(); buildMacro(); buildFore(); await say(.7); buildRobot(); buildFX(); buildHatchFX(); buildCoreFX(); buildFallFX(); initLights(); definePhysBodies(); await say(.8); buildWorld(); city.group.traverse(cullReg); phys.meshes.forEach(cullReg); buildTitle(); title.bars.forEach(b => { b.at0 = b.at; }); initInput(); await say(.88);
+    G.uCloudTex.value = makeCloudAtlas(); makeMaterials(); M.titleM = mkMetal('metal'); M.titleM.userData.u.uRust.value = .74; await say(.4); defineParts(); buildUniplant(); buildFleet(); await say(.55); buildGround(); buildLandmarks(); buildMacro(); buildFore(); buildFilings(); await say(.7); buildRobot(); buildFX(); buildHatchFX(); buildCoreFX(); buildFallFX(); initLights(); definePhysBodies(); await say(.8); buildWorld(); city.group.traverse(cullReg); phys.meshes.forEach(cullReg); buildTitle(); title.bars.forEach(b => { b.at0 = b.at; }); initInput(); await say(.88);
     // 셰이더를 미리 만들어 재생 중 멈칫하지 않게 한다
     post.fade = 1; rob.group.visible = true; actRobot(60); poseRobot(rob.P); setWorld(1, 70, CQ.set(0, 68, 0), 20); city.group.visible = true; camera.position.set(0, 75, 9); camera.lookAt(0, 69, 0); camera.updateProjectionMatrix(); puffDust(0, 70, 0, 2); spark(0, 70, 0, 2); updateFX(.01); fx.motes.visible = true; magnetFX(1, v3(0, 70, 0), v3(1, 70, 0), 0); updateTitle(58); renderFrame(title); await say(.96); magnetFX(0); for (const d of fx.dust) d.life = 0; for (const s of fx.sparks) s.life = 0;
     addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); $('play').onclick = begin; $('skip').onclick = skip; $('again').onclick = replay; $('snd').onclick = () => { muteAudio(!A.on); $('snd').setAttribute('aria-pressed', String(A.on)); $('snd').textContent = A.on ? '소리 켜짐' : '소리 꺼짐'; };

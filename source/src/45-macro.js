@@ -69,3 +69,30 @@ function buildFore() {
   const m = new M4(), q = new Q4(), q2 = new Q4(), n = v3(), up = v3(0, 1, 0), el = (x, z, a, b, c, d) => ((x - a) / c) ** 2 + ((z - b) / d) ** 2 < 1, bad = (x, z, k = 1) => { if (Math.hypot(x, z) < .84) return true; const u = clamp(((2.5 - x) * 1.5 + (z + .5) * .5) / 2.5), dx = x - (2.5 - 1.5 * u), dz = z - (-.5 + .5 * u); if (Math.hypot(dx, dz) < .42) return true; return R() < (k > 1 ? 1 : .9) && (el(x, z, .5, 1.12, .46 * k, .5 * k) || el(x, z, 1.6, .46, .46 * k, .28 * k) || el(x, z, 1.35, 2.62, .46 * k, .34 * k)); };
   for (const [g, c, s0, s1, tilt, lift] of G6) { const im = instanced(g.build(), M.metal, c); for (let i = 0; i < c; i++) { let x, z; do { if (R() < .66) { x = R.r(-1.5, 3); z = R.r(.55, 3); } else { x = R.r(.85, 3.1); z = R.r(-.9, 1.4); } } while (bad(x, z, s1 > .13 ? 1.32 : 1)); const s = R.r(s0, s1) * (tilt === 1.45 && x > 2 && z < 1.8 ? .001 : 1); groundN(x, z, n); q.setFromUnitVectors(up, n).multiply(q2.setFromEuler(new E3(R.r(-tilt, tilt) * .5 + (tilt > 1.2 ? PI / 2 : 0), R() * TAU, R.r(-tilt, tilt) * .5, 'YXZ'))); im.setMatrixAt(i, m.compose(v3(x, groundH(x, z) + s * lift + .012, z), q, v3(s, s, s))); im.setColorAt(i, tintOf(R, .22)); im.geometry.attributes.aSeed.array[i] = R() * 9; } im.castShadow = im.receiveShadow = true; city.group.add(im); (city.fore = city.fore || []).push(im); }
 }
+
+// ── 자석에 끌려가는 나사 · 너트 · 쇳조각: 바닥에서 떨며 일어섰다가 줄지어 빨려 든다 ──
+const fil = { P: [], M: [] };
+function buildFilings() {
+  const R = rng(4707), st = [.92, .3, .3, 0], G3 = [];
+  { const g = new Geo(); g.cyl(.17, .17, 1.5, 7, { p: [0, 0, 0], c: 0xb4bec4, m: st }); g.cyl(.4, .4, .22, 6, { p: [0, .82, 0], c: 0xc6cfd4, m: st }); for (let i = 0; i < 4; i++) g.cyl(.22, .22, .07, 7, { p: [0, -.6 + i * .28, 0], c: 0x6d777d, m: st }); G3.push([g, 84, .034, .056]); }
+  { const g = new Geo(), P = []; for (let i = 0; i < 6; i++) P.push([Math.cos(i / 6 * TAU) * .62, Math.sin(i / 6 * TAU) * .62]); g.add(extrude(P, .36, [[0, 0, .3]], .04), { c: 0xa39a86, m: [.9, .36, .42, 0] }); G3.push([g, 66, .028, .05]); }
+  { const g = new Geo(); g.add(new THREE.BoxGeometry(.34, 1.9, .06, 1, 5, 1), { c: 0x9c5a30, m: [.6, .5, .5, 0], warp: p => { p.z += .34 * Math.sin(p.y * 2.1); p.x += .12 * p.y; }, flat: true }); G3.push([g, 92, .032, .062]); }
+  for (const [g, n, s0, s1] of G3) { const im = instanced(g.build(), M.metal, n), L = [];
+    for (let i = 0; i < n; i++) { let x, z, k = 0; do { if (R() < .6) { x = 1.45 + (R() + R() + R() - 1.5) * 1.15; z = .62 + (R() + R() + R() - 1.5) * 1.05; } else { const a = R() * TAU, d = R.r(.5, 2.3); x = 1.3 + Math.cos(a) * d; z = -.2 + Math.sin(a) * d; } } while (Math.hypot(x, z) < .86 && k++ < 30);
+      const d = Math.hypot(x - 1.25, z + .1), go = R() < .8 && d < 2.6; L.push({ x, z, y: groundH(x, z), s: R.r(s0, s1), yaw: R() * TAU, ph: R() * 9, at: go ? 46.98 + d * .42 + R() * .5 : 99, d: .34 + d * .13, o: v3(R.r(-1, 1), R.r(-1, 1), R.r(-1, 1)).normalize().multiplyScalar(R.r(.05, .15)), side: R.r(-.16, .16), spin: R.r(5, 14) * R.sgn() });
+      im.setColorAt(i, tintOf(R, .2)); im.geometry.attributes.aSeed.array[i] = R() * 9; }
+    im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); fil.M.push(im); /* 매 순간 움직이므로 고정 물체용 솎아내기에 넣지 않는다 */ fil.P.push(L); }
+}
+const _fa = v3(), _fb = v3(), _fu = v3(0, 1, 0), _fq = new Q4(), _fr = new Q4(), _fm = new M4(), _fs = v3(), _fe = new E3();
+function updateFilings(t) {
+  const on = t > 39.95 && t < 52.2; for (const m of fil.M) m.visible = on; if (!on) return; const mag = rob.P.mag, fell = t - 49.76; rob.body.updateMatrixWorld(true); const T = _fa.setFromMatrixPosition(rob.magTip.matrixWorld);
+  if (fell < 0 || !fil.last) fil.last = T.clone();
+  fil.M.forEach((im, j) => { fil.P[j].forEach((p, i) => { const u = clamp((t - p.at) / p.d), dx = T.x - p.x, dz = T.z - p.z, D = Math.hypot(dx, dz) + .01;
+    // 자기장을 따라 고개를 들고 바르르 떤다
+    const lift = clamp(mag * 1.5 / (D * D * .55 + .5)) * sstep(46.4, 46.95, t) * (t < 49.76 ? 1 : 0), tr = lift * (Math.sin(t * 61 + p.ph * 5) * .16 + Math.sin(t * 83 + p.ph) * .1), a = Math.atan2(dx, dz);
+    _fq.setFromEuler(_fe.set(PI / 2, p.yaw, 0, 'YXZ')); _fr.setFromEuler(_fe.set(lerp(PI / 2, .75, lift) + tr, a, 0, 'YXZ')); _fq.slerp(_fr, sstep(0, .35, lift));
+    _fb.set(p.x, p.y + p.s * (.25 + .55 * lift) + .006, p.z);
+    if (u > 0 && fell < 0) { const k = Math.pow(u, 2.1), h = Math.pow(u, 3.2), w = Math.sin(u * PI) * p.side; _fb.set(lerp(p.x, T.x + p.o.x, k) + dz / D * w, lerp(_fb.y, T.y + p.o.y, h) + Math.sin(u * PI) * .035, lerp(p.z, T.z + p.o.z, k) - dx / D * w); if (u < 1) { _fr.setFromAxisAngle(_fs.set(1, .3, .2).normalize(), p.spin * u); _fq.multiply(_fr); } else _fq.setFromUnitVectors(_fu, _fs.copy(p.o).normalize()); }
+    else if (u > 0) { const L = fil.last, vx = p.o.x * 17 + p.side * 3, vz = p.o.z * 17 + Math.abs(p.side) * 4, vy = 2.7 + p.o.y * 13, f = Math.max(0, fell), gx = L.x + p.o.x, gz = L.z + p.o.z, y = L.y + p.o.y + vy * f - 4.9 * f * f, tf = Math.min(f, (vy + Math.sqrt(vy * vy + 19.6 * Math.max(.05, L.y + p.o.y - p.y))) / 9.8); _fb.set(gx + vx * tf, 0, gz + vz * tf); _fb.y = Math.max(y, groundH(_fb.x, _fb.z) + p.s * .3); _fq.setFromEuler(_fe.set(PI / 2 + p.spin * (f - tf < .001 ? f : 0), p.yaw, 0, 'YXZ')); }
+    im.setMatrixAt(i, _fm.compose(_fb, _fq, _fs.setScalar(p.s))); }); im.instanceMatrix.needsUpdate = true; });
+}
