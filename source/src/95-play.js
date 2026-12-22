@@ -46,7 +46,7 @@ function playCamera(dt) {
   if (play.camUser < 0 && (play.speed || 0) > 1.5) { const d = angDelta(play.camYaw, play.yaw); if (Math.abs(d) < 2.4) play.camYaw += d * (1 - Math.exp(-1.1 * dt)); play.camPitch = damp(play.camPitch, .14, .8, dt); }
   const o = play.want = play.want || { p: v3(), l: v3() }; camPlayTarget(play.camYaw, play.camPitch, play.dist, P, o); let gy = groundH(o.p.x, o.p.z) + 1; for (const s of [.3, .5, .75, 1]) gy = Math.max(gy, o.l.y - .9 + (groundH(lerp(o.l.x, o.p.x, s), lerp(o.l.z, o.p.z, s)) + .9 - (o.l.y - .9)) / s); if (o.p.y < gy) o.p.y = Math.min(gy, o.l.y + play.dist * 1.1); // 비탈이 로봇을 가리지 않게
   const k = 1 - Math.exp(-(9 + play.t * 2) * dt); play.cam.l.lerp(o.l, k); play.cam.p.lerp(o.p, k); c.p.copy(play.cam.p); c.l.copy(play.cam.l); c.roll = 0; c.fov = damp(c.fov, PLAY0.fov + (play.speed || 0) * .8, 3, dt); c.near = .1; c.far = 7000; post.blur = 0; post.speed = damp(post.speed, clamp(((play.speed || 0) - 5) * .09), 4, dt); post.flash = 0; cine.shake = damp(cine.shake, 0, 4, dt);
-  heroFill(P.x - Math.sin(play.camYaw) * 3.4 - Math.cos(play.camYaw) * -2.4, 2.6, P.z - Math.cos(play.camYaw) * 3.4 + Math.sin(play.camYaw) * -2.4, 13); setWorld(1, c.p.y, CQ.set(P.x, P.y, P.z), 22); applyMotes([14, .01, 0, v3(.3, .08, .1), [.35, .7, .85], .6]); placeCam(c);
+  heroFill(P.x - Math.sin(play.camYaw) * 3.4 - Math.cos(play.camYaw) * -2.4, 2.6, P.z - Math.cos(play.camYaw) * 3.4 + Math.sin(play.camYaw) * -2.4, 13); setWorld(1, c.p.y, CQ.set(P.x, P.y, P.z), 22); titleSpill(cine.t); applyMotes([14, .01, 0, v3(.3, .08, .1), [.35, .7, .85], .6]); placeCam(c);
 }
 
 // ───────────────────────── 화면 UI와 입력 ─────────────────────────

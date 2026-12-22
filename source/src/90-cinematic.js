@@ -240,9 +240,15 @@ function shots(t, dt) {
   setWorld(w, c.p.y, foc, shR); if (t >= 12 && t < 20) { lights.hemi.groundColor.multiplyScalar(.5); lights.hemi.color.multiplyScalar(.8); scene.environmentIntensity = .28; post.rays = t < 16.1 ? .3 : .12; } if (t >= 13.4 && t < 16.1) { G.uBlue.value = .42; G.uFill.value.multiplyScalar(.45); lights.hemi.groundColor.multiplyScalar(.5); lights.hemi.color.multiplyScalar(.7); scene.environmentIntensity = .15; lights.pt.position.set(0, HATCH_Y - 9, 0); lights.pt.intensity = kf(t, [[13.4, 90], [14.4, 210], [15.6, 460], [16.1, 560]]); post.dof = [HATCH_Y - c.p.y, .8, .006]; } // 문 한가운데로 시선을 모은다
   if (t >= 16.1 && t < 20) { G.uFill.value.multiplyScalar(.5); lights.hemi.groundColor.multiplyScalar(.62); scene.environmentIntensity = .17; } // 양옆 꽃잎을 눌러 폭포가 돋보이게
   if (t >= 20 && t < 25.6) post.rays = lerp(.16, .5, sstep(23, 25.6, t));
-  updateHatchFX(t); applyMotes(mote); placeCam(c);
+  titleSpill(t); updateHatchFX(t); applyMotes(mote); placeCam(c);
 }
-function heroFill(x, y, z, k) { lights.pt.position.set(x, groundH(x, z) + y, z); lights.pt.intensity = k * (.9 + .1 * Math.sin(G.uT.value * 9) * Math.sin(G.uT.value * 5.3)); }
+// 타이틀 불빛이 바닥과 T BO에 번진다: 용접이 진행되며 따뜻해지고, 글자가 켜질 때 환해졌다가, 글자를 훑는 빛이 바닥도 쓸고 간다
+function titleSpill(t) {
+  if (t < 57.3 || t > 62.3) return; const gone = 1 - sstep(61.2, 62.2, t), lit = sstep(58.46, 58.62, t), all = t > 58.5 ? Math.exp(-(t - 58.5) * 3) : 0, k = gone * (.34 * sstep(57.4, 58.3, t) + .66 * lit);
+  lights.sun.color.lerp(_c.setRGB(3.5, 2.25, 1.2), .66 * k).multiplyScalar(1 + all * .8 * gone); lights.hemi.color.lerp(_c.setRGB(.42, .46, .44), .4 * k);
+  const w = kf(t, [[58.55, 0], [59.75, 1, 'io']]), P = rob.P; if (t > 58.35 && t < 60) { const s = Math.sin(w * PI); if (w > 0 && w < 1) { const x = P.x + lerp(-8, 8, w), z = P.z + 1.5; lights.pt.position.set(x, groundH(x, z) + 2.5, z); lights.pt.intensity = 40 * s * s; lights.pt.color.setRGB(1, .74, .5); } else lights.pt.intensity *= w <= 0 ? 1 - sstep(58.35, 58.55, t) : sstep(59.75, 60, t); }
+}
+function heroFill(x, y, z, k) { lights.pt.color.setHex(0xff9a55); lights.pt.position.set(x, groundH(x, z) + y, z); lights.pt.intensity = k * (.9 + .1 * Math.sin(G.uT.value * 9) * Math.sin(G.uT.value * 5.3)); }
 function applyMotes(m) { const u = fx.mU; fx.motes.visible = !!m; if (!m) return; u.uBoxS.value = m[0]; u.uSize.value = m[1]; u.uStretch.value = m[2] ? m[2] * .03 : 0; u.uVel.value.copy(m[3]); u.uMCol.value.setRGB(...m[4]); u.uMA.value = m[5]; u.uMinD.value = Math.min(1, m[0] * .03); }
 
 // T BO가 자석을 들어 올리면 빛의 파동이 퍼지며 도시가 켜진다
