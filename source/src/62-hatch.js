@@ -69,7 +69,7 @@ function buildHatchFX() {
 }
 function updateHatchFX(t) {
   const on = t > 15 && t < 29.4; for (const m of fx.scrap) m.visible = on; for (const m of fx.burst) m.visible = t > 15.4 && t < 20; fx.scU.uBR.value = t < 20 ? 1.45 : 0; fx.scU.uST.value = simTime(t); const line = t >= 20 && on; fx.scU.uLineOn.value = line ? 1 : 0; if (line) { const c = phys.core.translation(); fx.scU.uLine.value.set(c.x, c.y, c.z); }
-  const k = kf(t, [[12.05, 0], [12.2, 1], [19, 1], [21, 0]]); G.uAlarm.value.set(k, t * 3.4, 0); fx.alarm.visible = k > .01;
+  const k = kf(t, [[10.6, 0], [10.9, 1], [19, 1], [21, 0]]); G.uAlarm.value.set(k, t * 3.4, 0); fx.alarm.visible = k > .01;
   const s = kf(t, [[13.55, 0], [13.9, .16], [14.45, .22], [14.8, .55, 'l'], [15.3, .9], [16.1, 1.1], [17.6, 0]]); fx.slitU.uSL.value = s; fx.slit.visible = s > .01;
   fx.steamU.uSt.value = t; fx.steam.visible = t > 12.8 && t < 15; fx.plumeU.uSt.value = simTime(t); fx.plumeU.uPl.value = simTime(15.4); fx.plume.visible = t > 15.4 && t < 20;
 }

@@ -3917,7 +3917,7 @@ three/build/three.module.js:
 </script>
 <script>
 {
-const BUILD = "t18";
+const BUILD = "t19";
 // ════ 00-core.js ════
 // ───────────────────────── 기본 도구 ─────────────────────────
 const { THREE, RAPIER } = window.PANTAL_LIB;
@@ -4803,12 +4803,20 @@ function buildFleet() {
   fleet.tm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: `varying float vV,vF; void main(){ vV = -position.z; vec3 n = normalize(normalMatrix*vec3(position.xy,0.)); vF = abs(n.z); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying float vV,vF; void main(){ float k = pow(1.-vV,3.)*vF*vF; gl_FragColor = vec4(mix(vec3(.25,.6,1.),vec3(.85,.95,1.),k)*k*1.7,1.); }` });
   // [시간 어긋남, 옆, 위, 앞뒤, 크기]
   for (const o of [[0, 0, 0, 0, 1], [.16, -78, -14, 0, .94], [.3, 74, 26, 0, 1.06], [.52, -30, 44, 0, .9], [.74, 40, -26, 0, 1]]) { const s = new THREE.Group(), m = new THREE.Mesh(geo, M.hull); m.castShadow = m.receiveShadow = false; s.add(m); for (const x of [-14.5, 14.5]) { const f = new THREE.Mesh(fleet.tg, fleet.tm); f.position.set(x, .2, -16.7); f.scale.set(1, 1, 120); f.renderOrder = 9; s.add(f); } s.scale.setScalar(o[4]); s.visible = false; s.userData.o = o; scene.add(s); fleet.ships.push(s); }
+  // 해치로 내려가는 두 번째 편대: [시간 어긋남, 옆, 위, 크기]
+  fleet.low = [[0, 0, 0, 1], [.17, 92, 24, .96], [.33, -58, -26, 1.04], [.56, 44, 44, .92]].map(o => { const s = new THREE.Group(), m = new THREE.Mesh(geo, M.hull); m.castShadow = m.receiveShadow = false; s.add(m); for (const x of [-14.5, 14.5]) { const f = new THREE.Mesh(fleet.tg, fleet.tm); f.position.set(x, .2, -16.7); f.scale.set(1, 1, 80); f.renderOrder = 9; s.add(f); } s.scale.setScalar(o[3]); s.visible = false; s.userData.o = o; scene.add(s); return s; });
+  // 밑동 경고 불빛 고리: 편대가 다가가면 켜진다
+  fleet.ringM = new THREE.MeshBasicMaterial({ color: 0xffffff }); fleet.rings = [[32, 10.5, 1.5], [60.8, 34, 1.25], [94.6, 74, 1.1]].map(([r, y, w]) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, w, 6, 72), fleet.ringM); m.rotation.x = PI / 2; m.position.y = y; m.visible = false; uni.group.add(m); return m; });
   buildTrails();
 }
 const FLP = [[1.9, [352, 676, 2900]], [2.75, [262, 602, 2255]], [3.6, [170, 716, 1840]], [5, [-40, 930, 1300]], [7, [-330, 1080, 860]], [10, [-760, 1090, 240]]], _f0 = v3(), _f1 = v3(), _f2 = v3();
+const LOWP = [[9.7, [820, 1000, 790]], [10.1, [611, 955, 652]], [10.6, [414, 898, 513]], [11.2, [218, 844, 314]], [11.8, [88, 772, 128]], [12.2, [44, 728, 60]]];
 function updateFleet(t) {
   for (const s of fleet.ships) { const o = s.userData.o, u = t - o[0]; s.visible = t > 1.9 && u < 9.9 && t < 12; if (!s.visible) continue; path(u, FLP, _f0); path(u + .05, FLP, _f1); path(u + .3, FLP, _f2);
     s.position.copy(_f0); s.up.set(0, 1, 0); s.lookAt(_f1); s.rotateZ(clamp(((_f2.x - _f1.x) / .25 - (_f1.x - _f0.x) / .05) * .0012, -.5, .5) + Math.sin(t * 1.1 + o[1]) * .03); s.translateX(-o[1]); s.position.y += o[2] + Math.sin(t * 1.7 + o[2]) * 1.2; s.updateMatrixWorld(true); }
+  for (const s of fleet.low) { const o = s.userData.o, u = t - o[0]; s.visible = u > 9.72 && t < 12; if (!s.visible) continue; path(u, LOWP, _f0); path(u + .05, LOWP, _f1); path(u + .3, LOWP, _f2); const k = 1 - .78 * sstep(10.4, 12, u);
+    s.position.copy(_f0); s.up.set(0, 1, 0); s.lookAt(_f1); s.rotateZ(Math.sin(t * 1.3 + o[1]) * .05 - .1 * Math.sign(o[1]) * k); s.translateX(-o[1] * k); s.position.y += o[2] * k + Math.sin(t * 1.9 + o[1]) * .8; s.updateMatrixWorld(true); }
+  { const on = t > 10.3 && t < 12, k = sstep(10.3, 10.8, t) * (.55 + .45 * Math.sin(t * 9)); for (const m of fleet.rings) m.visible = on; if (on) fleet.ringM.color.setRGB(.5 + 4.2 * k, .17 + 1.35 * k, .03 + .12 * k); }
   updateTrails(t);
 }
 
@@ -5385,7 +5393,7 @@ function buildHatchFX() {
 }
 function updateHatchFX(t) {
   const on = t > 15 && t < 29.4; for (const m of fx.scrap) m.visible = on; for (const m of fx.burst) m.visible = t > 15.4 && t < 20; fx.scU.uBR.value = t < 20 ? 1.45 : 0; fx.scU.uST.value = simTime(t); const line = t >= 20 && on; fx.scU.uLineOn.value = line ? 1 : 0; if (line) { const c = phys.core.translation(); fx.scU.uLine.value.set(c.x, c.y, c.z); }
-  const k = kf(t, [[12.05, 0], [12.2, 1], [19, 1], [21, 0]]); G.uAlarm.value.set(k, t * 3.4, 0); fx.alarm.visible = k > .01;
+  const k = kf(t, [[10.6, 0], [10.9, 1], [19, 1], [21, 0]]); G.uAlarm.value.set(k, t * 3.4, 0); fx.alarm.visible = k > .01;
   const s = kf(t, [[13.55, 0], [13.9, .16], [14.45, .22], [14.8, .55, 'l'], [15.3, .9], [16.1, 1.1], [17.6, 0]]); fx.slitU.uSL.value = s; fx.slit.visible = s > .01;
   fx.steamU.uSt.value = t; fx.steam.visible = t > 12.8 && t < 15; fx.plumeU.uSt.value = simTime(t); fx.plumeU.uPl.value = simTime(15.4); fx.plume.visible = t > 15.4 && t < 20;
 }
