@@ -10,7 +10,9 @@
 
 ## 보기
 
-`index.html`을 브라우저로 열면 됩니다. 저장소의 **Settings → Pages**에서 `main` 가지의 `/ (root)`를 고르면 `https://eric1013-pro.github.io/pantal-cinematic/`에서도 볼 수 있습니다. 깃허브 무료 계정은 저장소가 Public일 때만 Pages를 켤 수 있습니다.
+**https://eric1013-pro.github.io/pantal-cinematic/**
+
+내려받아 `index.html`을 브라우저로 열어도 됩니다.
 
 ## 다른 사이트에 넣기
 
